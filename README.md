@@ -6,3 +6,10 @@ an NBP (National Bank of Poland) API → bronze/silver/gold medallion → Power 
 ## Tech stack
 Python · PySpark · Databricks (Unity Catalog, Delta Lake, Lakeflow Jobs) · Power BI · GitHub Actions
 
+## Structure
+- `learning/` — daily exercises (Python, PySpark, Databricks)
+- `nbp_pipeline/` — end-to-end project
+- `docs/notes/` — learning notes
+
+## Progress
+- [x] Git & GitHub setup

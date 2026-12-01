@@ -1,4 +1,4 @@
-# Data Engineering with Databricks — learning portfolio
+# Data Engineering Portfolio
 
 Hands-on path from Python basics to a production-style pipeline on Databricks:
 an NBP (National Bank of Poland) API → bronze/silver/gold medallion → Power BI report.

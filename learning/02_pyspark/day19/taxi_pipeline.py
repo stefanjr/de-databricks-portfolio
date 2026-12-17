@@ -1,5 +1,6 @@
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
+from pyspark.sql.window import Window
 
 
 def clean_trips(trips: DataFrame) -> DataFrame:
@@ -53,4 +54,27 @@ def add_borough(trips: DataFrame) -> DataFrame:
         .when(F.col("pickup_zip").between(11001, 11697), "Queens")
         .when(F.col("pickup_zip").between(7000, 8999), "New Jersey")
         .otherwise("Other"),
+    )
+
+
+def daily_borough_report(trips: DataFrame) -> DataFrame:
+    """
+    Trips aggregated by pickup_day and pickup_borough,
+    with trips count, revenue and avg distance km.
+    It calculates share of day as a fraction of the day's trips (0–1)”
+    """
+
+    w = Window.partitionBy(F.col("pickup_day"))
+    return (
+        trips
+        .filter(F.col("is_valid"))
+        .groupBy(F.col("pickup_day"), F.col("pickup_borough"))
+        .agg(
+            F.count("*").alias("trips_count"),
+            F.sum(F.col("fare")).alias("revenue"),
+            F.round(F.avg(F.col("distance_km")), 2).alias("avg_distance_km"),
+        )
+        .withColumn(
+            "share_of_day", F.round(F.col("trips_count") / F.sum(F.col("trips_count")).over(w), 4)
+        )
     )

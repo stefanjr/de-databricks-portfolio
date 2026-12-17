@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
-from taxi_pipeline import add_borough, clean_trips
+from taxi_pipeline import add_borough, clean_trips, daily_borough_report
 
 TRIPS_SCHEMA = (
     "tpep_pickup_datetime TIMESTAMP, tpep_dropoff_datetime TIMESTAMP, "
@@ -62,3 +62,36 @@ def test_clean_trips_null_fare_is_invalid(spark):
 def test_add_borough(spark, zip_code, expected):
     trips = spark.createDataFrame([(zip_code,)], "pickup_zip INT")
     assert add_borough(trips).collect()[0].pickup_borough == expected
+
+
+REPORT_SCHEMA = (
+    "pickup_day DATE, pickup_borough STRING, fare DECIMAL(10,2), "
+    "distance_km DOUBLE, is_valid BOOLEAN"
+)
+
+
+def test_daily_borough_report_counts_only_valid_trips(spark):
+    day = date(2026, 12, 17)
+    trips = spark.createDataFrame(
+        [
+            (day, "Manhattan", Decimal("10.00"), 2.0, True),
+            (day, "Manhattan", Decimal("20.00"), 4.0, True),
+            (day, "Manhattan", Decimal("30.00"), 6.0, True),
+            (day, "Queens", Decimal("15.00"), 5.0, True),
+            (day, "Queens", Decimal("500.00"), 1.0, False),
+        ],
+        REPORT_SCHEMA,
+    )
+    rows = {r.pickup_borough: r for r in daily_borough_report(trips).collect()}
+
+    assert len(rows) == 2
+
+    assert rows["Manhattan"].trips_count == 3
+    assert rows["Manhattan"].revenue == Decimal("60.00")
+    assert rows["Manhattan"].avg_distance_km == 4.0
+    assert rows["Manhattan"].share_of_day == 0.75
+
+    assert rows["Queens"].trips_count == 1
+    assert rows["Queens"].revenue == Decimal("15.00")
+    assert rows["Queens"].avg_distance_km == 5.0
+    assert rows["Queens"].share_of_day == 0.25

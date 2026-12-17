@@ -36,3 +36,21 @@ def clean_trips(trips: DataFrame) -> DataFrame:
             ),
         )
     )
+
+
+def add_borough(trips: DataFrame) -> DataFrame:
+    """
+    Add borough based on pickup_zip.
+    """
+
+    return trips.withColumn(
+        "pickup_borough",
+        F.when(F.col("pickup_zip").isNull(), "Unknown")
+        .when(F.col("pickup_zip").between(10001, 10282), "Manhattan")
+        .when(F.col("pickup_zip").between(11201, 11256), "Brooklyn")
+        .when(F.col("pickup_zip").between(10451, 10475), "Bronx")
+        .when(F.col("pickup_zip").between(10301, 10314), "Staten Island")
+        .when(F.col("pickup_zip").between(11001, 11697), "Queens")
+        .when(F.col("pickup_zip").between(7000, 8999), "New Jersey")
+        .otherwise("Other"),
+    )

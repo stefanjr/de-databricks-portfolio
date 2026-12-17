@@ -1,7 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
 
-from taxi_pipeline import clean_trips
+import pytest
+from taxi_pipeline import add_borough, clean_trips
 
 TRIPS_SCHEMA = (
     "tpep_pickup_datetime TIMESTAMP, tpep_dropoff_datetime TIMESTAMP, "
@@ -43,3 +44,21 @@ def test_clean_trips_null_fare_is_invalid(spark):
 
     assert row.dq_non_positive_fare is None
     assert row.is_valid is False
+
+
+@pytest.mark.parametrize(
+    ("zip_code", "expected"),
+    [
+        (10001, "Manhattan"),
+        (10282, "Manhattan"),
+        (11201, "Brooklyn"),
+        (11300, "Queens"),
+        (7008, "New Jersey"),
+        (None, "Unknown"),
+        (10283, "Other"),
+        (90210, "Other"),
+    ],
+)
+def test_add_borough(spark, zip_code, expected):
+    trips = spark.createDataFrame([(zip_code,)], "pickup_zip INT")
+    assert add_borough(trips).collect()[0].pickup_borough == expected

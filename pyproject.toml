@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
-pythonpath = ["learning/02_pyspark/day18"]
-testpaths = ["learning/02_pyspark/day18/tests"]
+pythonpath = ["learning/02_pyspark/day18", "learning/02_pyspark/day19"]
+testpaths = ["learning/02_pyspark/day18/tests", "learning/02_pyspark/day19/tests"]
 
 [tool.ruff]
 line-length = 100

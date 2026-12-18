@@ -95,3 +95,35 @@ def test_daily_borough_report_counts_only_valid_trips(spark):
     assert rows["Queens"].revenue == Decimal("15.00")
     assert rows["Queens"].avg_distance_km == 5.0
     assert rows["Queens"].share_of_day == 0.25
+
+
+def test_daily_borough_report_day_over_day_change(spark):
+    d17 = date(2026, 12, 17)
+    d18 = date(2026, 12, 18)
+    trips = spark.createDataFrame(
+        [
+            (d17, "Manhattan", Decimal("10.00"), 2.0, True),
+            (d17, "Manhattan", Decimal("10.00"), 2.0, True),
+            (d17, "Queens", Decimal("10.00"), 2.0, True),
+        ]
+        + [(d18, "Manhattan", Decimal("10.00"), 2.0, True)] * 5,
+        REPORT_SCHEMA,
+    )
+
+    rows = {(r.pickup_day, r.pickup_borough): r for r in daily_borough_report(trips).collect()}
+
+    assert len(rows) == 3
+
+    first = rows[(d17, "Manhattan")]
+    assert first.trips_count == 2
+    assert first.prev_day_trips is None
+    assert first.trips_change is None
+
+    second = rows[(d18, "Manhattan")]
+    assert second.trips_count == 5
+    assert second.prev_day_trips == 2
+    assert second.trips_change == 3
+    assert second.share_of_day == 1.0
+
+    queens = rows[(d17, "Queens")]
+    assert queens.prev_day_trips is None
